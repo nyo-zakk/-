@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>帯分数計算機</title>
+    <style>
+        /* 全体のレイアウト調整 */
+        body { 
+            font-family: sans-serif; 
+            display: flex; 
+            justify-content: center; 
+            padding: 10px; 
+            background-color: #f0f2f5;
+        }
+        .calculator { 
+            width: 100%;
+            max-width: 400px; /* PCでも広がりすぎないように制限 */
+            border: none; 
+            padding: 20px; 
+            border-radius: 12px; 
+            background: #ffffff; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+        }
+        h3 { text-align: center; color: #333; margin-top: 0; }
+
+        /* 入力エリアをスマホの幅に合わせて中央寄せ */
+        .input-container {
+            display: flex;
+            flex-wrap: wrap; /* 画面が狭い時に折り返す */
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .fraction-input { display: inline-flex; align-items: center; gap: 5px; }
+        .frac-group { display: inline-flex; flex-direction: column; align-items: center; }
+        
+        /* 入力欄を少し大きくしてタップしやすく */
+        input { 
+            width: 50px; 
+            height: 40px;
+            text-align: center; 
+            font-size: 16px; /* iOSでズームされるのを防ぐサイズ */
+            border: 1px solid #ccc; 
+            border-radius: 6px; 
+        }
+        .line { border-top: 2px solid #333; width: 100%; margin: 2px 0; }
+        .operator { font-size: 24px; font-weight: bold; padding: 5px; border-radius: 6px; border: 1px solid #ccc; }
+
+        /* 計算ボタンを押しやすく */
+        .calc-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            background-color: #007bff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .calc-btn:active { background-color: #0056b3; }
+
+        .result { 
+            margin-top: 20px; 
+            padding: 15px; 
+            background: #e7f3ff; 
+            border-radius: 8px; 
+            line-height: 1.6;
+            min-height: 50px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator">
+    <h3>帯分数計算機</h3>
+    
+    <div class="input-container">
+        <div class="fraction-input">
+            <input type="number" id="whole1" placeholder="整">
+            <div class="frac-group">
+                <input type="number" id="num1" placeholder="子">
+                <div class="line"></div>
+                <input type="number" id="den1" placeholder="母">
+            </div>
+        </div>
+
+        <select id="op" class="operator">
+            <option value="+">+</option>
+            <option value="-">-</option>
+            <option value="*">×</option>
+            <option value="/">÷</option>
+        </select>
+
+        <div class="fraction-input">
+            <input type="number" id="whole2" placeholder="整">
+            <div class="frac-group">
+                <input type="number" id="num2" placeholder="子">
+                <div class="line"></div>
+                <input type="number" id="den2" placeholder="母">
+            </div>
+        </div>
+    </div>
+
+    <button class="calc-btn" onclick="calculate()">計算する</button>
+
+    <div class="result" id="result">
+        数値を入力して計算してください
+    </div>
+</div>
+
+<script>
+const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+
+function calculate() {
+    // IDのリストを作成
+    const ids = ['whole1', 'num1', 'den1', 'whole2', 'num2', 'den2'];
+    
+    // 入力値の取得
+    const inputs = {};
+    ids.forEach(id => {
+        inputs[id] = document.getElementById(id).value;
+    });
+
+    const getImproper = (w, n, d) => {
+        const whole = parseInt(w || 0);
+        const num = parseInt(n || 0);
+        const den = parseInt(d || 1);
+        return { n: (whole * den) + num, d: den };
+    };
+
+    const f1 = getImproper(inputs.whole1, inputs.num1, inputs.den1);
+    const f2 = getImproper(inputs.whole2, inputs.num2, inputs.den2);
+    const op = document.getElementById('op').value;
+
+    let resN, resD;
+
+    if (op === '+') {
+        resN = f1.n * f2.d + f2.n * f1.d;
+        resD = f1.d * f2.d;
+    } else if (op === '-') {
+        resN = f1.n * f2.d - f2.n * f1.d;
+        resD = f1.d * f2.d;
+    } else if (op === '*') {
+        resN = f1.n * f2.n;
+        resD = f1.d * f2.d;
+    } else if (op === '/') {
+        resN = f1.n * f2.d;
+        resD = f1.d * f2.n;
+    }
+
+    const common = Math.abs(gcd(resN, resD));
+    resN /= common;
+    resD /= common;
+
+    const wholePart = Math.floor(Math.abs(resN) / resD);
+    const remainder = Math.abs(resN) % resD;
+    const sign = resN < 0 ? "-" : "";
+
+    let mixedText = remainder === 0 ? `${sign}${wholePart}` : 
+                    wholePart === 0 ? `${sign}${remainder}/${resD}` : 
+                    `${sign}${wholePart} と ${remainder}/${resD}`;
+
+    // 結果を表示
+    document.getElementById('result').innerHTML = `
+        <strong>仮分数:</strong> ${resN}/${resD}<br>
+        <strong>帯分数:</strong> ${mixedText}
+    `;
+
+    // 【追加機能】入力内容を消去する
+    ids.forEach(id => {
+        document.getElementById(id).value = "";
+    });
+}
+</script>
+
+</body>
+</html>
